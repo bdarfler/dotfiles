@@ -75,7 +75,7 @@ setopt HIST_IGNORE_DUPS                                # Ignore adjacent duplica
 
 alias podget='noglob yt-dlp --restrict-filenames \
   --extract-audio --audio-format "mp3" --audio-quality "9" \
-  --add-metadata --output "~/Dropbox/Podcast/%(title)s.%(ext)s" "$@"'
+  --add-metadata --output "~/Library/CloudStorage/Dropbox/Podcast/%(title)s.%(ext)s" "$@"'
 
 # ================ Better Versions =========================
 
