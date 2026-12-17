@@ -2,18 +2,21 @@ tap "agavra/tap"
 tap "andyrewlee/amux"
 tap "asheshgoplani/tap"
 tap "charmbracelet/tap"
-tap "coollabsio/jean"
-tap "dlvhdr/formulae"
 tap "hashicorp/tap"
+tap "jedisct1/pingbar", "https://github.com/jedisct1/pingbar"
 tap "jundot/omlx", "https://github.com/jundot/omlx"
 tap "multica-ai/tap"
 tap "raine/claude-history"
-tap "raullenchai/rapid-mlx"
+tap "raullenchai/rapid-mlx", trusted: { formulae: ["rapid-mlx"] }
+tap "schpet/tap", trusted: { formulae: ["linear"] }
+tap "shaharia-lab/tap"
 tap "sortie-ai/tap"
 tap "sst/tap", "https://github.com/anomalyco/homebrew-tap.git"
 tap "stablyai/orca"
+tap "steipete/tap"
 tap "umputun/apps"
 tap "wedow/tools"
+tap "xykong/tap"
 tap "zippoxer/tap"
 # Plugin manager for zsh, inspired by antigen and antibody
 brew "antidote"
@@ -37,8 +40,6 @@ brew "readline"
 brew "sqlite"
 # General-purpose data compression with high compression ratio
 brew "xz"
-# Interpreted, interactive, object-oriented programming language
-brew "python@3.14"
 # Integrated shell for working with the AWS CLI
 brew "aws-shell"
 # Official Amazon AWS command-line interface
@@ -49,16 +50,22 @@ brew "bat"
 brew "block-goose-cli"
 # Yet another cross-platform graphical process/system monitor
 brew "bottom"
+# GNU multiple precision arithmetic library
+brew "gmp"
+# Package compiler and linker metadata toolkit
+brew "pkgconf"
 # Manage multiple AI agents like Claude Code, Aider and Codex in your terminal
 brew "claude-squad"
 # Color-highlighted diff(1) output
 brew "colordiff"
-# GNU multiple precision arithmetic library
-brew "gmp"
 # GNU File, Shell, and Text utilities
 brew "coreutils"
 # Top-like interface for container metrics
 brew "ctop"
+# Syntax-highlighting pager for git and diff output
+brew "git-delta"
+# Git diff pager based on delta but with a file tree
+brew "diffnav"
 # Load/unload environment variables based on $PWD
 brew "direnv"
 # Tool for exploring each layer in a docker image
@@ -85,20 +92,12 @@ brew "pydantic"
 brew "gcalcli"
 # GNU database manager
 brew "gdbm"
-# Portable Foreign Function Interface library
-brew "libffi"
-# Open-source, cross-platform JavaScript runtime environment
-brew "node"
-# Interact with Google Gemini AI models from the command-line
-brew "gemini-cli"
 # GitHub command-line tool
 brew "gh"
 # Framework for layout and rendering of i18n text
 brew "pango"
 # Distributed revision control system
 brew "git"
-# Syntax-highlighting pager for git and diff output
-brew "git-delta"
 # Manage your git repositories in one place
 brew "gitbatch"
 # Blazing fast terminal-ui for git written in rust
@@ -121,8 +120,6 @@ brew "libtool"
 brew "graphviz"
 # Make JSON greppable
 brew "gron"
-# Kubernetes package manager
-brew "helm"
 # Agent multiplexer that lives in your terminal
 brew "herdr"
 # Ncurses-based console hex editor
@@ -153,6 +150,8 @@ brew "kind"
 brew "kubernetes-cli"
 # Terminal file manager
 brew "lf"
+# Portable Foreign Function Interface library
+brew "libffi"
 # Implementation of Microsoft's Media Transfer Protocol (MTP)
 brew "libmtp"
 # Access large language models from the command-line
@@ -189,6 +188,8 @@ brew "ncdu"
 brew "neovim"
 # Port scanning utility for large networks
 brew "nmap"
+# Open-source, cross-platform JavaScript runtime environment
+brew "node"
 # Tools for one-time password authentication systems
 brew "oath-toolkit"
 # Terminal client for Ollama
@@ -199,8 +200,6 @@ brew "pandoc"
 brew "parallel"
 # Pinentry for GPG on Mac
 brew "pinentry-mac"
-# Package compiler and linker metadata toolkit
-brew "pkgconf"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
 # Wrapper to colorize and simplify ping's output
@@ -209,8 +208,12 @@ brew "prettyping"
 brew "procs"
 # Go support for Google's protocol buffers
 brew "protoc-gen-go"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.14"
 # File browser
 brew "ranger"
+# Fast local AI engine for Apple Silicon with an OpenAI-compatible API
+brew "rapid-mlx"
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
 # Rust toolchain installer
@@ -254,7 +257,7 @@ brew "xan"
 # Friendly and fast tool for sending HTTP requests
 brew "xh"
 # Feature-rich command-line audio/video downloader
-brew "yt-dlp"
+brew "yt-dlp", args: ["HEAD"]
 # Pluggable terminal workspace, with terminal multiplexer as the base feature
 brew "zellij"
 # In terminal graphical metrics for your *nix system
@@ -271,8 +274,6 @@ brew "andyrewlee/amux/amux", trusted: true
 brew "asheshgoplani/tap/agent-deck", trusted: true
 # A powerful terminal-based AI assistant for developers, providing intelligent coding assistance directly in your terminal.
 brew "charmbracelet/tap/crush", trusted: true
-# Git diff pager based on delta but with a file tree, à la GitHub
-brew "dlvhdr/formulae/diffnav", trusted: true
 # Packer
 brew "hashicorp/tap/packer", trusted: true
 # LLM inference server optimized for Apple Silicon
@@ -281,10 +282,8 @@ brew "jundot/omlx/omlx"
 brew "multica-ai/tap/multica", trusted: true
 # Fuzzy-search Claude Code conversation history from the terminal
 brew "raine/claude-history/claude-history", trusted: true
-# AI inference for Apple Silicon — drop-in OpenAI API, 2-4x faster than Ollama
-brew "raullenchai/rapid-mlx/rapid-mlx", trusted: true
-# Spec-first orchestration service for coding agents
-brew "sortie-ai/tap/sortie", link: false, trusted: true
+# Slack CLI - Interact with Slack from command line
+brew "shaharia-lab/tap/slackcli", trusted: true
 # The AI coding agent built for the terminal.
 brew "sst/tap/opencode"
 # TUI for reviewing diffs, files, and documents with inline annotations
@@ -293,14 +292,26 @@ brew "umputun/apps/revdiff", trusted: true
 brew "wedow/tools/ticket", trusted: true
 # Search and resume your Claude Code and Codex CLI conversations
 brew "zippoxer/tap/recall", trusted: true
+# Password manager that keeps all passwords secure behind one password
+cask "1password"
 # Command-line interface for 1Password
 cask "1password-cli"
 # AI assistant and MCP client
 cask "5ire"
 # View, print, and comment on PDF documents
 cask "adobe-acrobat-reader"
+# Terminal on libghostty with a workspace/session sidebar
+cask "umputun/apps/agterm", trusted: true
+# Unified GUI for command-line AI agents
+cask "aionui"
 # Communications service
 cask "amazon-chime"
+# Coding agent and development environment
+cask "amp-app"
+# On-device voice dictation
+cask "anomaly-hex"
+# Agent orchestration platform
+cask "antigravity"
 # Private desktop AI chat application
 cask "anythingllm"
 # Application uninstaller
@@ -323,6 +334,8 @@ cask "boltai"
 cask "brave-browser"
 # Open-source agentic browser
 cask "browseros"
+# E-books management software
+cask "calibre"
 # Use your phone as a high-quality webcam with image tuning controls
 cask "camo-studio"
 # OpenAI's official ChatGPT desktop app
@@ -331,16 +344,28 @@ cask "chatgpt"
 cask "chatwise"
 # Desktop client that supports multiple LLM providers
 cask "cherry-studio"
+# Anthropic's official Claude AI desktop app
+cask "claude"
 # Terminal-based AI coding assistant
 cask "claude-code@latest"
+# Menu bar app for monitoring AI coding assistant usage quotas
+cask "claudebar"
 # Screen capturing tool
 cask "cleanshot"
+# Menu bar usage monitor for Codex and Claude
+cask "steipete/tap/codexbar", trusted: true
+# Monitor Codex activity
+cask "codexmonitor"
+# Web browser with integrated AI assistant
+cask "comet"
+# Two-panel file manager
+cask "commander-one"
 # Claude code parallelisation
 cask "conductor"
 # Brings the power of Copilot coding agent directly to your terminal
 cask "copilot-cli"
-# Write, edit, and chat about your code with AI
-cask "cursor"
+# AI assistant for connecting and working across data sources
+cask "craft-agents"
 # Menu bar weather app
 cask "datweatherdoe"
 # AI assistant
@@ -357,19 +382,34 @@ cask "domzilla-caffeine"
 cask "doughnut"
 # Client for the Dropbox cloud storage service
 cask "dropbox"
+# UI for running multiple coding agents in parallel
+cask "emdash"
 # Web browser
 cask "firefox"
+# Markdown previews in Finder QuickLook with diagrams and math
+cask "xykong/tap/flux-markdown", trusted: true
+# Monospaced coding typeface with ligatures for programming operators
 cask "font-fira-code"
+# Fira Code patched with Nerd Fonts developer icons
 cask "font-fira-code-nerd-font"
+# Five monospaced coding families with matching character widths
 cask "font-monaspace"
+# Monaspace patched with Nerd Fonts developer icons
 cask "font-monaspice-nerd-font"
+# Neo-grotesque sans serif typeface for Latin, Greek and Cyrillic
 cask "font-roboto"
+# Update maps and software, sync with Garmin Connect and register your device
+cask "garmin-express"
 # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "ghostty"
+# Web browser
+cask "google-chrome"
 # Client for the Google Drive storage service
 cask "google-drive"
 # Virtual globe
 cask "google-earth-pro"
+# Native desktop AI assistant from Google
+cask "google-gemini"
 # Online meetings, desktop sharing, and video conferencing
 cask "gotomeeting"
 # Run LLMs locally
@@ -388,16 +428,18 @@ cask "imageoptim"
 cask "itsycal"
 # Offline AI chat tool
 cask "jan"
-# AI Assistant desktop application
-cask "coollabsio/jean/jean", trusted: true
 # Keyboard customiser
 cask "karabiner-elements"
 # File archiver
 cask "keka"
 # Open-source keystroke visualiser
 cask "keycastr"
+# Preview and audit Kindle eBooks
+cask "kindle-previewer"
 # GPU-based terminal emulator
 cask "kitty"
+# Grammar, spelling and style suggestions in all the writing apps
+cask "languagetool-desktop"
 # Utility that shows the latest app updates
 cask "latest"
 # Free cross-platform office suite, fresh version
@@ -406,6 +448,10 @@ cask "libreoffice"
 cask "linear"
 # Discover, download, and run local LLMs
 cask "lm-studio"
+# Local speech-to-text, transcription, and meeting recording
+cask "macparakeet"
+# Track and update to the latest versions of installed software
+cask "macupdater"
 # Text editor
 cask "macvim-app"
 # Speech recognition tool
@@ -418,8 +464,18 @@ cask "meld"
 cask "microsoft-auto-update"
 # Multi-platform web browser
 cask "microsoft-edge"
+# Spreadsheet software
+cask "microsoft-excel"
+# Digital note taking app
+cask "microsoft-onenote"
+# Email client
+cask "microsoft-outlook"
+# Presentation software
+cask "microsoft-powerpoint"
 # Meet, chat, call, and collaborate in just one place
 cask "microsoft-teams"
+# Word processor
+cask "microsoft-word"
 # Run Stable Diffusion natively
 cask "mochi-diffusion"
 # CSV editor
@@ -430,6 +486,8 @@ cask "mullvad-vpn"
 cask "mural"
 # Neovim Client
 cask "neovide-app"
+# Visual workspace for building with Codex and Claude Code
+cask "nimbalyst"
 # App to write, plan, collaborate, and get organised
 cask "notion"
 # Simple application that will prevent iTunes or Apple Music from launching
@@ -440,16 +498,26 @@ cask "numi"
 cask "obsidian"
 # Get up and running with large language models locally
 cask "ollama-app"
+# Cloud storage client
+cask "onedrive"
 # GUI app and toolkit for Claude Code
 cask "opcode"
+# Android file transfer
+cask "openmtp"
 # Tool for working with messy data (previously Google Refine)
 cask "openrefine"
+# AI usage tracker for Cursor, Claude Code, Codex, Copilot and more
+cask "openusage"
+# Privacy-first voice-to-text dictation with AI agents
+cask "openwhispr"
 # IDE for orchestrating AI coding agents across terminals and worktrees
 cask "stablyai/orca/orca", trusted: true
 # WebKit based web browser
 cask "orion"
 # Visual client for Helix Core
 cask "p4v"
+# macOS menu bar application for network connectivity monitoring and DNS management
+cask "jedisct1/pingbar/pingbar"
 # Network monitoring tool
 cask "pingplotter"
 # Graphical user interface for the 'defaults' command
@@ -466,6 +534,8 @@ cask "screenflick"
 cask "sculptor"
 # Instant messaging application focusing on security
 cask "signal"
+# Team communication and collaboration software
+cask "slack"
 # Spec-first orchestration service for coding agents
 cask "sortie-ai/tap/sortie", trusted: true
 # Music streaming service
@@ -474,18 +544,24 @@ cask "spotify"
 cask "stats"
 # Video game digital distribution service
 cask "steam"
-# Run multiple Claude Code instances simultaneously using git worktrees
-cask "stravu-crystal"
 # Native terminal coding agents command center
 cask "supacode"
 # Dictation tool including LLM reformatting
 cask "superwhisper"
+# Minimal GUI for AI code agents
+cask "t3-code"
 # Lightweight CSV editor
 cask "tablecruncher"
+# Web browser
+cask "thebrowsercompany-dia"
 # Customizable timing of breaks
 cask "time-out"
+# Markdown knowledgebase manager
+cask "tolaria"
 # Control your data usage on slow or expensive networks
 cask "tripmode"
+# Tool to hide menu bar icons
+cask "vanilla"
 # Multimedia player
 cask "vlc"
 # Voice to text app
@@ -509,7 +585,6 @@ mas "GarageBand", id: 682658836
 mas "Gifski", id: 1351639930
 mas "Hand Mirror", id: 1502839586
 mas "Horo", id: 1437226581
-mas "Hour", id: 569089415
 mas "iA Writer", id: 775737590
 mas "iMovie", id: 408981434
 mas "Irvue", id: 1039633667
@@ -517,7 +592,6 @@ mas "Keynote", id: 409183694
 mas "Kindle", id: 302584613
 mas "LanguageTool", id: 1534275760
 mas "MindNode", id: 6446116532
-mas "MindNode Classic", id: 1289197285
 mas "Numbers", id: 409203825
 mas "Pages", id: 409201541
 mas "Perplexity", id: 6714467650
@@ -533,12 +607,6 @@ mas "Webcam Effects", id: 1525288396
 mas "Webcam Settings", id: 533696630
 mas "WhatsApp", id: 310633997
 mas "xcribe", id: 6743496546
-vscode "anysphere.remote-ssh"
-vscode "vscodevim.vim"
 go "cmd/go"
 go "cmd/gofmt"
-npm "@twilio-labs/languagetool-cli"
-npm "alex"
 npm "corepack"
-npm "ntn"
-npm "write-good"
