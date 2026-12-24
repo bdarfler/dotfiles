@@ -304,14 +304,14 @@ cask "adobe-acrobat-reader"
 cask "umputun/apps/agterm", trusted: true
 # Unified GUI for command-line AI agents
 cask "aionui"
-# Communications service
-cask "amazon-chime"
 # Coding agent and development environment
 cask "amp-app"
 # On-device voice dictation
 cask "anomaly-hex"
 # Agent orchestration platform
 cask "antigravity"
+# Terminal interface for Antigravity agents
+cask "antigravity-cli"
 # Private desktop AI chat application
 cask "anythingllm"
 # Application uninstaller
@@ -338,8 +338,6 @@ cask "browseros"
 cask "calibre"
 # Use your phone as a high-quality webcam with image tuning controls
 cask "camo-studio"
-# OpenAI's official ChatGPT desktop app
-cask "chatgpt"
 # AI chatbot for many LLMs
 cask "chatwise"
 # Desktop client that supports multiple LLM providers
@@ -352,6 +350,8 @@ cask "claude-code@latest"
 cask "claudebar"
 # Screen capturing tool
 cask "cleanshot"
+# Ghostty-based terminal with vertical tabs and notifications for AI coding agents
+cask "cmux"
 # Menu bar usage monitor for Codex and Claude
 cask "steipete/tap/codexbar", trusted: true
 # Monitor Codex activity
@@ -368,18 +368,14 @@ cask "copilot-cli"
 cask "craft-agents"
 # Menu bar weather app
 cask "datweatherdoe"
-# AI assistant
-cask "deepchat"
-# All-in-one toolbox for developers
-cask "devutils"
 # Run Stable Diffusion locally
 cask "diffusionbee"
-# Voice and text chat software
-cask "discord"
 # Utility that prevents the system from going to sleep
 cask "domzilla-caffeine"
 # Podcast client
 cask "doughnut"
+# Run Stable Diffusion locally
+cask "draw-things"
 # Client for the Dropbox cloud storage service
 cask "dropbox"
 # UI for running multiple coding agents in parallel
@@ -412,8 +408,6 @@ cask "google-earth-pro"
 cask "google-gemini"
 # Online meetings, desktop sharing, and video conferencing
 cask "gotomeeting"
-# Run LLMs locally
-cask "gpt4all"
 # Graphically shows disk usage within a file system
 cask "grandperspective"
 # AI-powered notepad for meetings
@@ -454,16 +448,12 @@ cask "macparakeet"
 cask "macupdater"
 # Text editor
 cask "macvim-app"
-# Speech recognition tool
-cask "macwhisper"
 # Software used to make Minecraft Java Edition mods
 cask "mcreator"
 # Visual diff and merge tool
 cask "meld"
 # Provides updates to various Microsoft products
 cask "microsoft-auto-update"
-# Multi-platform web browser
-cask "microsoft-edge"
 # Spreadsheet software
 cask "microsoft-excel"
 # Digital note taking app
@@ -480,8 +470,6 @@ cask "microsoft-word"
 cask "mochi-diffusion"
 # CSV editor
 cask "modern-csv"
-# VPN client
-cask "mullvad-vpn"
 # Visual online collaboration platform
 cask "mural"
 # Neovim Client
@@ -492,6 +480,8 @@ cask "nimbalyst"
 cask "notion"
 # Simple application that will prevent iTunes or Apple Music from launching
 cask "notunes"
+# Application for enforcing OS updates
+cask "nudge", args: { appdir: "/Applications/Utilities" }
 # Calculator and converter application
 cask "numi"
 # Knowledge base that works on top of a local folder of plain text Markdown files
@@ -512,10 +502,12 @@ cask "openusage"
 cask "openwhispr"
 # IDE for orchestrating AI coding agents across terminals and worktrees
 cask "stablyai/orca/orca", trusted: true
-# WebKit based web browser
-cask "orion"
 # Visual client for Helix Core
 cask "p4v"
+# Workspace for running coding agents in parallel git worktrees
+cask "parallel-code"
+# AI-powered answer engine with Personal Computer agent
+cask "perplexity"
 # macOS menu bar application for network connectivity monitoring and DNS management
 cask "jedisct1/pingbar/pingbar"
 # Network monitoring tool
@@ -538,6 +530,8 @@ cask "signal"
 cask "slack"
 # Spec-first orchestration service for coding agents
 cask "sortie-ai/tap/sortie", trusted: true
+# Dictation and transcription app with AI-powered editing
+cask "spokenly"
 # Music streaming service
 cask "spotify"
 # System monitor for the menu bar
@@ -546,28 +540,30 @@ cask "stats"
 cask "steam"
 # Native terminal coding agents command center
 cask "supacode"
-# Dictation tool including LLM reformatting
-cask "superwhisper"
+# Page layout and desktop publishing application
+cask "swift-publisher"
 # Minimal GUI for AI code agents
 cask "t3-code"
 # Lightweight CSV editor
 cask "tablecruncher"
 # Web browser
 cask "thebrowsercompany-dia"
+# To-do & task list manager
+cask "ticktick"
 # Customizable timing of breaks
 cask "time-out"
 # Markdown knowledgebase manager
 cask "tolaria"
-# Control your data usage on slow or expensive networks
-cask "tripmode"
+# Utility that shows the latest app updates
+cask "updatest"
 # Tool to hide menu bar icons
 cask "vanilla"
 # Multimedia player
 cask "vlc"
 # Voice to text app
 cask "voiceink"
-# Video communication and virtual meeting platform
-cask "webex"
+# Native desktop client for WhatsApp
+cask "whatsapp"
 # BYOK (Bring Your Own Keys) AI assistant
 cask "witsy"
 # Full-featured companion app to the YubiKey
@@ -579,12 +575,12 @@ cask "zen"
 mas "Awareness", id: 1497695227
 mas "Camera Graph", id: 6450550518
 mas "Diagrams", id: 1276248849
-mas "Draw Things", id: 6444050820
 mas "focusWindow", id: 1444457097
 mas "GarageBand", id: 682658836
 mas "Gifski", id: 1351639930
 mas "Hand Mirror", id: 1502839586
 mas "Horo", id: 1437226581
+mas "Hour", id: 569089415
 mas "iA Writer", id: 775737590
 mas "iMovie", id: 408981434
 mas "Irvue", id: 1039633667
