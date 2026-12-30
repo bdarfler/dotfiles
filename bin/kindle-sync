@@ -26,6 +26,7 @@ import sys
 import tempfile
 import time
 from typing import Dict, List, Optional, Tuple
+from urllib.parse import urlparse
 
 # Default Paths
 def get_default_notes_dir() -> str:
@@ -464,6 +465,66 @@ def _run():
             prev_eid = c.eid
         return "".join(parts).strip()
 
+    def extract_doc_text_edges(pos_info, limit=2000):
+        head_parts = []
+        head_len = 0
+        prev_eid = None
+        for c in pos_info:
+            if not c.text:
+                continue
+            if head_parts and prev_eid != c.eid:
+                head_parts.append("\n")
+                head_len += 1
+            take = c.text[:max(0, limit - head_len)]
+            if take:
+                head_parts.append(take)
+                head_len += len(take)
+            prev_eid = c.eid
+            if head_len >= limit:
+                break
+
+        tail_parts = []
+        tail_len = 0
+        prev_eid = None
+        for c in reversed(pos_info):
+            if not c.text:
+                continue
+            if tail_parts and prev_eid != c.eid:
+                tail_parts.append("\n")
+                tail_len += 1
+            need = max(0, limit - tail_len)
+            take = c.text[-need:] if need < len(c.text) else c.text
+            if take:
+                tail_parts.append(take)
+                tail_len += len(take)
+            prev_eid = c.eid
+            if tail_len >= limit:
+                break
+
+        return "".join(head_parts).strip(), "".join(reversed(tail_parts)).strip()
+
+    def extract_anchor_uris(book):
+        uris = []
+        seen = set()
+        for frag in getattr(book, "fragments", []) or []:
+            if getattr(frag, "ftype", None) == "$266" and isinstance(frag.value, dict):
+                uri = frag.value.get("$186")
+                if isinstance(uri, str) and uri.startswith(("http://", "https://")) and uri not in ("http://", "https://"):
+                    if uri not in seen:
+                        seen.add(uri)
+                        uris.append(uri)
+        return uris
+
+    def extract_meta_dict(yj_meta):
+        if not yj_meta:
+            return {}
+        return {
+            "title": yj_meta.title or "",
+            "authors": [a for a in (yj_meta.authors or []) if a],
+            "description": yj_meta.description or "",
+            "publisher": yj_meta.publisher or "",
+        }
+
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -480,11 +541,28 @@ def _run():
                 sp = resolve_pid(book, pos_info, h.get("start_pos"), h.get("start_long"))
                 ep = resolve_pid(book, pos_info, h.get("end_pos"), h.get("end_long"))
                 quotes.append(slice_chunks(pos_info, sp, ep))
-            resp = {"ok": True, "quotes": quotes}
+            meta = {}
+            try:
+                meta = extract_meta_dict(book.get_yj_metadata_from_book())
+            except Exception:
+                pass
+            try:
+                head_text, tail_text = extract_doc_text_edges(pos_info)
+                meta["head_text"] = head_text
+                meta["tail_text"] = tail_text
+                meta["anchor_uris"] = extract_anchor_uris(book)
+            except Exception:
+                pass
+            resp = {"ok": True, "quotes": quotes, "metadata": meta}
         except KFXDRMError:
-            resp = {"ok": False, "error": "drm"}
+            meta = {}
+            try:
+                meta = extract_meta_dict(YJ_Book(path).get_metadata())
+            except Exception:
+                pass
+            resp = {"ok": False, "error": "drm", "metadata": meta}
         except Exception as exc:
-            resp = {"ok": False, "error": str(exc)}
+            resp = {"ok": False, "error": str(exc), "metadata": {}}
         sys.stdout.write(json.dumps(resp) + "\n")
         sys.stdout.flush()
 
@@ -541,9 +619,9 @@ class KFXExtractor:
                 self.proc.kill()
             self.proc = None
 
-    def extract_quotes(self, path: str, highlights: List[Dict]) -> Tuple[List[str], Optional[str]]:
+    def extract_quotes(self, path: str, highlights: List[Dict]) -> Tuple[List[str], Dict, Optional[str]]:
         if not self.available or not self.proc or not self.proc.stdin or not self.proc.stdout:
-            return [""] * len(highlights), self.init_error or "kfxlib unavailable"
+            return [""] * len(highlights), {}, self.init_error or "kfxlib unavailable"
         payload = {
             "path": path,
             "highlights": [
@@ -561,13 +639,68 @@ class KFXExtractor:
             self.proc.stdin.flush()
             resp_line = self.proc.stdout.readline()
             if not resp_line:
-                return [""] * len(highlights), "KFX worker terminated"
+                return [""] * len(highlights), {}, "KFX worker terminated"
             resp = json.loads(resp_line)
+            meta = resp.get("metadata") or {}
             if resp.get("ok"):
-                return resp.get("quotes", [""] * len(highlights)), None
-            return [""] * len(highlights), resp.get("error", "unknown error")
+                return resp.get("quotes", [""] * len(highlights)), meta, None
+            return [""] * len(highlights), meta, resp.get("error", "unknown error")
         except Exception as exc:
-            return [""] * len(highlights), str(exc)
+            return [""] * len(highlights), {}, str(exc)
+
+
+def extract_mobi_azw3_metadata(path: str) -> Dict:
+    """Extract title, authors, publisher, and description from MOBI/AZW3 EXTH headers."""
+    try:
+        with open(path, "rb") as f:
+            header = f.read(78)
+            if len(header) < 78:
+                return {}
+            num_records = struct.unpack(">H", header[76:78])[0]
+            if num_records < 1:
+                return {}
+            record_info = [struct.unpack(">II", f.read(8)) for _ in range(num_records)]
+            rec0_start = record_info[0][0]
+            f.seek(rec0_start)
+            rec0 = f.read(record_info[1][0] - rec0_start) if num_records > 1 else f.read()
+
+        if len(rec0) < 132 or rec0[16:20] != b"MOBI":
+            return {}
+
+        mobi_hdr_len = struct.unpack(">I", rec0[20:24])[0]
+        exth_flags = struct.unpack(">I", rec0[128:132])[0]
+        if not (exth_flags & 0x40):
+            return {}
+
+        exth_offset = 16 + mobi_hdr_len
+        if len(rec0) < exth_offset + 12 or rec0[exth_offset:exth_offset + 4] != b"EXTH":
+            return {}
+
+        record_count = struct.unpack(">I", rec0[exth_offset + 8:exth_offset + 12])[0]
+        pos = exth_offset + 12
+        meta: Dict = {"authors": []}
+
+        for _ in range(record_count):
+            if pos + 8 > len(rec0):
+                break
+            rec_type, rec_len = struct.unpack(">II", rec0[pos:pos + 8])
+            if rec_len < 8 or pos + rec_len > len(rec0):
+                break
+            val = rec0[pos + 8:pos + rec_len].decode("utf-8", "replace").strip("\x00").strip()
+            if val:
+                if rec_type == 100 and val not in meta["authors"]:
+                    meta["authors"].append(val)
+                elif rec_type == 503:
+                    meta["title"] = val
+                elif rec_type == 101:
+                    meta["publisher"] = val
+                elif rec_type == 103:
+                    meta["description"] = val
+            pos += rec_len
+
+        return meta
+    except Exception:
+        return {}
 
 
 def extract_mobi_azw3_raw_bytes(path: str) -> bytes:
@@ -665,6 +798,48 @@ def slice_mobi_html_highlight(raw_bytes: bytes, start: int, end: int) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
+def _extract_html_head_tail_and_links(raw_bytes: bytes) -> Dict:
+    """Extract head/tail text, canonical URL, and edge hyperlinks from MOBI/AZW3 HTML."""
+    if not raw_bytes:
+        return {}
+    try:
+        head_raw = raw_bytes[:4096]
+        tail_raw = raw_bytes[-4096:] if len(raw_bytes) > 4096 else raw_bytes
+        head_html = head_raw.decode("utf-8", "replace")
+        tail_html = tail_raw.decode("utf-8", "replace")
+
+        canonical_url = ""
+        for pat in (
+            r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\'](https?://[^"\']+)["\']',
+            r'<link[^>]+href=["\'](https?://[^"\']+)["\'][^>]+rel=["\']canonical["\']',
+            r'<meta[^>]+property=["\']og:url["\'][^>]+content=["\'](https?://[^"\']+)["\']',
+            r'<meta[^>]+content=["\'](https?://[^"\']+)["\'][^>]+property=["\']og:url["\']',
+        ):
+            m = re.search(pat, head_html, flags=re.IGNORECASE)
+            if m:
+                canonical_url = html.unescape(m.group(1)).strip()
+                break
+
+        href_re = re.compile(r'href=["\'](https?://[^"\']+)["\']', flags=re.IGNORECASE)
+        head_uris = [html.unescape(u).strip() for u in href_re.findall(head_html)]
+        tail_uris = [html.unescape(u).strip() for u in href_re.findall(tail_html)]
+        anchor_uris = list(dict.fromkeys(head_uris + tail_uris))
+
+        head_text = slice_mobi_html_highlight(head_raw, 0, len(head_raw))[:2000]
+        tail_text = slice_mobi_html_highlight(tail_raw, 0, len(tail_raw))[-2000:]
+
+        return {
+            "canonical_url": canonical_url,
+            "head_text": head_text,
+            "tail_text": tail_text,
+            "head_uris": head_uris,
+            "tail_uris": tail_uris,
+            "anchor_uris": anchor_uris,
+        }
+    except Exception:
+        return {}
+
+
 # ==============================================================================
 # SQLite KSDK Annotations & Quotes Extractor
 # ==============================================================================
@@ -723,6 +898,220 @@ def _resolve_file_for_book(asin: str, title: str, asin_to_file: Dict[str, Dict])
         if stem_key in asin_to_file:
             return asin_to_file[stem_key]
     return None
+
+
+_IGNORED_URL_HOSTS = {
+    "pushtokindle.com",
+    "fivefilters.org",
+    "instapaper.com",
+    "readwise.io",
+    "calibre-ebook.com",
+    "kovidgoyal.net",
+    "sendtokindle.com",
+    "kindle.com",
+    "w3.org",
+    "idpf.org",
+    "xmlns.com",
+    "purl.org",
+}
+
+_IGNORED_AUTHORS = {
+    "push to kindle",
+    "pushtokindle",
+    "fivefilters",
+    "send to kindle",
+    "unknown",
+    "unknown author",
+    "calibre",
+    "instapaper",
+    "readwise",
+}
+
+_DOMAIN_ONLY_RE = re.compile(r"^(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+/?$", re.IGNORECASE)
+_URL_RE = re.compile(r"https?://[^\s<>)\"']+")
+_LABELED_URL_RE = re.compile(
+    r"(?:original\s+url|source\s+url|source|original\s+article|view\s+original|read\s+online|url)\s*[:\-–—]?\s*(https?://[^\s<>)\"']+)",
+    re.IGNORECASE,
+)
+
+
+def _clean_url(url: str) -> str:
+    return (url or "").strip().rstrip(".,;:)")
+
+
+def _norm_host(url: str) -> str:
+    try:
+        host = (urlparse(url).hostname or "").lower()
+    except Exception:
+        return ""
+    if host.startswith("www."):
+        host = host[4:]
+    return host
+
+
+def _is_valid_article_url(url: str) -> bool:
+    url = _clean_url(url)
+    if not url:
+        return False
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return False
+    if parsed.scheme not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").lower()
+    if "." not in host:
+        return False
+    if host.startswith("www."):
+        host = host[4:]
+    for ignored in _IGNORED_URL_HOSTS:
+        if host == ignored or host.endswith("." + ignored):
+            return False
+    path = (parsed.path or "").lower()
+    if host.endswith("amazon.com") and ("/gp/sendtokindle" in path or "/sendtokindle" in path):
+        return False
+    if (host in ("twitter.com", "x.com") and "/intent" in path) or (
+        host == "facebook.com" and "/sharer" in path
+    ) or (host == "linkedin.com" and "/sharearticle" in path):
+        return False
+    return True
+
+
+def _extract_url(metadata: Dict) -> str:
+    """Extract the real article/document URL, filtering out delivery tools."""
+    canonical = _clean_url(metadata.get("canonical_url") or "")
+    if _is_valid_article_url(canonical):
+        return canonical
+
+    tail_text = metadata.get("tail_text") or ""
+    head_text = metadata.get("head_text") or ""
+
+    for text in (tail_text, head_text):
+        for m in _LABELED_URL_RE.finditer(text):
+            candidate = _clean_url(m.group(1))
+            if _is_valid_article_url(candidate):
+                return candidate
+
+    for candidate in reversed(_URL_RE.findall(tail_text)):
+        candidate = _clean_url(candidate)
+        if _is_valid_article_url(candidate):
+            return candidate
+
+    for candidate in _URL_RE.findall(head_text[:500]):
+        candidate = _clean_url(candidate)
+        if _is_valid_article_url(candidate):
+            return candidate
+
+    for field in ("description", "publisher"):
+        val = metadata.get(field) or ""
+        for candidate in _URL_RE.findall(val):
+            candidate = _clean_url(candidate)
+            if _is_valid_article_url(candidate):
+                return candidate
+
+    # Fallback to anchor URIs only when the link host matches a domain in authors/publisher
+    hint_domains = set()
+    for raw_hint in list(metadata.get("authors") or []) + [metadata.get("publisher") or ""]:
+        h = (raw_hint or "").strip().lower()
+        if _DOMAIN_ONLY_RE.match(h):
+            h = re.sub(r"^https?://", "", h).rstrip("/")
+            if h.startswith("www."):
+                h = h[4:]
+            if h and h not in _IGNORED_URL_HOSTS:
+                hint_domains.add(h)
+        for u in _URL_RE.findall(raw_hint or ""):
+            uh = _norm_host(u)
+            if uh and uh not in _IGNORED_URL_HOSTS:
+                hint_domains.add(uh)
+
+    if hint_domains:
+        candidates = (
+            list(reversed(metadata.get("tail_uris") or []))
+            + list(metadata.get("head_uris") or [])
+            + list(metadata.get("anchor_uris") or [])
+        )
+        for uri in candidates:
+            uri = _clean_url(uri)
+            if not _is_valid_article_url(uri):
+                continue
+            uh = _norm_host(uri)
+            if any(uh == d or uh.endswith("." + d) for d in hint_domains):
+                return uri
+
+    return ""
+
+
+def _extract_author(metadata: Dict) -> str:
+    """Extract clean author name(s), preferring bylines over bare domains and filtering tool names."""
+    raw_authors = [a.strip() for a in (metadata.get("authors") or []) if a and a.strip()]
+    real_authors: List[str] = []
+    domain_authors: List[str] = []
+
+    for a in raw_authors:
+        alow = a.lower()
+        if alow in _IGNORED_AUTHORS or "pushtokindle" in alow or "fivefilters" in alow:
+            continue
+        if _DOMAIN_ONLY_RE.match(a):
+            domain_authors.append(a)
+        else:
+            real_authors.append(a)
+
+    if real_authors:
+        return ", ".join(dict.fromkeys(real_authors))
+
+    head_text = metadata.get("head_text") or ""
+    non_empty_lines = [ln.strip() for ln in head_text[:600].splitlines() if ln.strip()][:8]
+    for ln in non_empty_lines:
+        m = re.match(r"^By\s+([A-Z][^\n,|•·]{1,60})$", ln)
+        if m:
+            cand = m.group(1).strip()
+            clow = cand.lower()
+            if (
+                "http://" not in clow
+                and "https://" not in clow
+                and clow not in _IGNORED_AUTHORS
+                and "pushtokindle" not in clow
+                and "fivefilters" not in clow
+            ):
+                return cand
+
+    if domain_authors:
+        return ", ".join(dict.fromkeys(domain_authors))
+
+    return ""
+
+
+def format_book_markdown(
+    title: str,
+    highlights: List[Dict],
+    quotes: List[str],
+    author: str = "",
+    url: str = "",
+) -> str:
+    """Format a book's highlights as compact Markdown."""
+    lines = [f"# {title}"]
+    meta_parts = [p.strip() for p in (author, url) if p and p.strip()]
+    if meta_parts:
+        lines.append(" · ".join(meta_parts))
+    lines.append("")
+
+    blocks = []
+    for h, quote in zip(highlights, quotes):
+        q = (quote or "").strip()
+        n = (h.get("note") or "").strip()
+        if q and n:
+            blocks.append(f"{q}\n\n*Note: {n}*")
+        elif q:
+            blocks.append(q)
+        elif n:
+            blocks.append(f"*Note: {n}*")
+        else:
+            blocks.append("*(Highlight text unavailable)*")
+
+    if blocks:
+        lines.append("\n\n---\n\n".join(blocks))
+
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def extract_and_export_highlights(
@@ -889,6 +1278,7 @@ def extract_and_export_highlights(
             hls.sort(key=lambda h: (h["sort_key"], h["created_dt"].timestamp() if h["created_dt"] else 0))
 
             quotes = [""] * len(hls)
+            meta: Dict = {}
             file_info = _resolve_file_for_book(asin, title, asin_to_file)
             if not file_info:
                 missing_files += 1
@@ -898,12 +1288,14 @@ def extract_and_export_highlights(
                     if client.download_file(file_info["item_id"], tmp_book_path):
                         lower_name = tmp_book_path.lower()
                         if lower_name.endswith((".kfx", ".kpf")):
-                            quotes, err = kfx_extractor.extract_quotes(tmp_book_path, hls)
+                            quotes, meta, err = kfx_extractor.extract_quotes(tmp_book_path, hls)
                             if err == "drm":
                                 drm_skipped += 1
                         elif lower_name.endswith((".azw3", ".mobi", ".azw")):
+                            meta = extract_mobi_azw3_metadata(tmp_book_path)
                             raw_bytes = extract_mobi_azw3_raw_bytes(tmp_book_path)
                             if raw_bytes:
+                                meta.update(_extract_html_head_tail_and_links(raw_bytes))
                                 quotes = [
                                     slice_mobi_html_highlight(raw_bytes, h["start_pos"], h["end_pos"])
                                     if h["start_pos"] is not None and h["end_pos"] is not None
@@ -917,43 +1309,16 @@ def extract_and_export_highlights(
             if any(quotes):
                 books_with_quotes += 1
 
-            clean_title = title.replace('"', '\\"')
-            filename = sanitize_filename(title) + ".md"
+            display_title = (meta.get("title") or "").strip() or title
+            author = _extract_author(meta)
+            url = _extract_url(meta)
+
+            filename = sanitize_filename(display_title) + ".md"
             filepath = os.path.join(output_dir, filename)
 
-            lines = [
-                "---",
-                f"title: \"{clean_title}\"",
-                f"asin: \"{asin}\"",
-                f"content_type: \"{binfo['content_type']}\"",
-                f"highlights_count: {len(hls)}",
-                f"exported_at: \"{datetime.now().isoformat()}\"",
-                "source: kindle-sync",
-                "---",
-                "",
-                f"# {title}",
-                "",
-                f"*ASIN / Document ID: `{asin}` · Total Highlights: {len(hls)}*",
-                "",
-                "## Highlights",
-                ""
-            ]
-
-            for i, (h, quote) in enumerate(zip(hls, quotes), 1):
-                date_str = h["created_dt"].strftime("%B %d, %Y at %I:%M %p") if h["created_dt"] else "Unknown Date"
-                lines.append(f"### Highlight {i}")
-                if quote:
-                    for qline in quote.split("\n"):
-                        lines.append(f"> {qline}" if qline.strip() else ">")
-                    lines.append("")
-                lines.append(f"- **Location**: {h['location_str']}")
-                lines.append(f"- **Date**: {date_str}")
-                if h.get("note"):
-                    lines.append(f"- **Note**: {h['note']}")
-                lines.append("")
-
+            content = format_book_markdown(display_title, hls, quotes, author=author, url=url)
             with open(filepath, "w", encoding="utf-8") as f:
-                f.write("\n".join(lines))
+                f.write(content)
 
     print(
         f"[✓] Quote extraction succeeded for {books_with_quotes}/{len(books)} document(s) "
